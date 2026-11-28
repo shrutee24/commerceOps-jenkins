@@ -1,0 +1,26 @@
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Git Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/shrutee24/commerceOps-jenkins.git'
+            }
+        }
+
+        stage('Verify Code') {
+            steps {
+                sh '''
+                    echo "Code pulled successfully"
+                    echo "Current directory:"
+                    pwd
+                    echo "Files in workspace:"
+                    ls -la
+                '''
+            }
+        }
+    }
+}
