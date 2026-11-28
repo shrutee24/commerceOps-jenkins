@@ -2,25 +2,63 @@
 pipeline {
     agent any
 
+    environment {
+        NEXUS_URL = 'http://localhost:8081'
+        NEXUS_REPO = 'devops-raw-hosted'
+        APP_NAME = 'my-app'
+    }
+
     stages {
 
         stage('Git Checkout') {
             steps {
                 git branch: 'main',
-                    url: 'https://github.com/shrutee24/commerceOps-jenkins.git'
+                    url: 'https://github.com/USERNAME/REPOSITORY.git'
             }
         }
 
         stage('Verify Code') {
             steps {
+                sh 'ls -la'
+            }
+        }
+
+        stage('Build Artifact') {
+            steps {
                 sh '''
-                    echo "Code pulled successfully"
-                    echo "Current directory:"
-                    pwd
-                    echo "Files in workspace:"
-                    ls -la
+                    mkdir -p build
+                    zip -r build/my-app.zip . \
+                        -x ".git/*" "build/*" "Jenkinsfile"
                 '''
             }
+        }
+
+        stage('Upload to Nexus') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'nexus-credentials',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASS'
+                    )
+                ]) {
+                    sh '''
+                        curl --fail --silent --show-error \
+                            -u "$NEXUS_USER:$NEXUS_PASS" \
+                            --upload-file build/my-app.zip \
+                            "$NEXUS_URL/repository/$NEXUS_REPO/$APP_NAME/$BUILD_NUMBER/my-app.zip"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Artifact uploaded successfully to Nexus!'
+        }
+        failure {
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
