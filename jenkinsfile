@@ -5,7 +5,7 @@ pipeline {
     environment {
         NEXUS_URL = 'http://localhost:8081'
         NEXUS_REPO = 'devops-raw-hosted'
-        APP_NAME = 'my-app'
+        APP_NAME = 'commerceOps'
     }
 
     stages {
@@ -13,13 +13,17 @@ pipeline {
         stage('Git Checkout') {
             steps {
                 git branch: 'main',
-                    url: 'https://github.com/USERNAME/REPOSITORY.git'
+                    url: 'https://github.com/shrutee24/commerceOps-jenkins.git'
             }
         }
 
         stage('Verify Code') {
             steps {
-                sh 'ls -la'
+                sh '''
+                    echo "Checking source code..."
+                    pwd
+                    ls -la
+                '''
             }
         }
 
@@ -27,9 +31,19 @@ pipeline {
             steps {
                 sh '''
                     mkdir -p build
+
                     zip -r build/my-app.zip . \
                         -x ".git/*" "build/*" "Jenkinsfile"
+
+                    ls -lh build/my-app.zip
                 '''
+            }
+        }
+
+        stage('Archive Artifact') {
+            steps {
+                archiveArtifacts artifacts: 'build/*.zip',
+                    fingerprint: true
             }
         }
 
@@ -43,10 +57,14 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        set +x
+
                         curl --fail --silent --show-error \
-                            -u "$NEXUS_USER:$NEXUS_PASS" \
+                            --user "$NEXUS_USER:$NEXUS_PASS" \
                             --upload-file build/my-app.zip \
                             "$NEXUS_URL/repository/$NEXUS_REPO/$APP_NAME/$BUILD_NUMBER/my-app.zip"
+
+                        echo "Artifact uploaded successfully!"
                     '''
                 }
             }
@@ -55,10 +73,15 @@ pipeline {
 
     post {
         success {
-            echo 'Artifact uploaded successfully to Nexus!'
+            echo 'Pipeline completed successfully!'
         }
+
         failure {
             echo 'Pipeline failed. Check Console Output.'
+        }
+
+        always {
+            echo 'Pipeline execution completed.'
         }
     }
 }
