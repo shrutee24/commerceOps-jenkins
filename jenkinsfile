@@ -13,7 +13,7 @@ pipeline {
         stage('Git Checkout') {
             steps {
                 git branch: 'main',
-                    credentialsId: 'github-token',
+                    credentialsId: '1c5adabf-0829-40d1-8355-ca9116d2f1fe',
                     url: 'https://github.com/shrutee24/commerceOps.git'
             }
         }
